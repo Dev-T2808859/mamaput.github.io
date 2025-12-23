@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mama Put Sales</title>
+</head>
+<body>
+  <h1>Mama Put Food Sales System</h1>
+
+  <h2>Add Sale</h2>
+  <form id="saleForm">
+    <select id="foodSelect"></select><br><br>
+    <input placeholder="Quantity" id="quantity" type="number" required/><br><br>
+    <input placeholder="Customer Name" id="customer" required/><br><br>
+    <select id="status">
+      <option value="paid">Paid</option>
+      <option value="debt">Debt</option>
+    </select><br><br>
+    <button type="submit">Add Sale</button>
+  </form>
+
+  <h2>Today's Sales</h2>
+  <div id="todaySales">0</div>
+
+  <h2>Customers Owing</h2>
+  <ul id="debtList"></ul>
+
+  <script>
+    // Load food options
+    fetch('/food')
+      .then(res => res.json())
+      .then(data => {
+        const select = document.getElementById('foodSelect');
+        data.forEach(f => {
+          const option = document.createElement('option');
+          option.value = f._id;
+          option.textContent = `${f.name} - ₦${f.price}`;
+          select.appendChild(option);
+        });
+      });
+
+    // Add sale
+    document.getElementById('saleForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const response = await fetch('/sale', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          foodId: document.getElementById('foodSelect').value,
+          quantity: document.getElementById('quantity').value,
+          customerName: document.getElementById('customer').value,
+          paymentStatus: document.getElementById('status').value
+        })
+      });
+      alert('Sale added');
+      loadSales();
+      loadDebts();
+    });
+
+    // Load today's sales
+    async function loadSales() {
+      const res = await fetch('/sales/today');
+      const data = await res.json();
+      document.getElementById('todaySales').textContent = `₦${data.totalSales}`;
+    }
+
+    // Load debts
+    async function loadDebts() {
+      const res = await fetch('/sales/debt');
+      const data = await res.json();
+      const ul = document.getElementById('debtList');
+      ul.innerHTML = '';
+      data.forEach(d => {
+        const li = document.createElement('li');
+        li.textContent = `${d.customerName} owes ₦${d.totalAmount} for ${d.food.name}`;
+        ul.appendChild(li);
+      });
+    }
+
+    loadSales();
+    loadDebts();
+  </script>
+</body>
+</html>
